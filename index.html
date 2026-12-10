@@ -18,16 +18,25 @@
     .choice-label { display: flex; align-items: center; padding: 8px 0; font-size: 15px; cursor: pointer; }
     .choice-label input { margin-right: 12px; transform: scale(1.2); }
     button { background-color: #673ab7; color: white; border: none; padding: 12px 28px; font-size: 15px; font-weight: bold; border-radius: 4px; cursor: pointer; margin-top: 8px; }
+    .blocked-card { background: #fff; border-radius: 8px; padding: 40px 24px; text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,0.1); border-top: 10px solid #d93025; display: none; }
+    .blocked-card p { font-size: 18px; font-weight: bold; margin: 0; color: #202124; }
   </style>
 </head>
 <body>
   <div class="container">
-    <div class="header-card">
-      <h1>アンケートにご協力ください。</h1>
-      <p></p>
+    <!-- 制限中に表示する画面 -->
+    <div id="blocked-view" class="blocked-card">
+      <p>既に回答済みです。</p>
     </div>
-    <form action="https://docs.google.com/forms/d/e/1FAIpQLSdKtAo1Zhtmyd4OWet2b_btq-oN6ev16Q12QG49q95KuTd1Pg/formResponse" method="POST" target="hidden_iframe" onsubmit="submitted=true;">
-      
+
+    <!-- 通常のアンケート画面 -->
+    <div id="form-view">
+      <div class="header-card">
+        <h1>アンケートにご協力ください。</h1>
+        <p></p>
+      </div>
+      <form id="main-form" action="https://docs.google.com/forms/d/e/1FAIpQLSfi8NxZjW8tY2pay9CLPWd3dy3v9aWf6RVaKZpNGf6kl5MtCQ/formResponse" method="POST" target="hidden_iframe" onsubmit="return handleFormSubmit();">
+        
     <div class="q-card">
       <div class="q-title">回答者の年齢を教えてください。<span class="required">*</span></div>
       
@@ -49,10 +58,51 @@
       
       <label class="choice-label"><input type="checkbox" name="entry.1211215915" value="ノグチゲラ"> ノグチゲラ</label><label class="choice-label"><input type="checkbox" name="entry.1211215915" value="ケナガネズミ"> ケナガネズミ</label><label class="choice-label"><input type="checkbox" name="entry.1211215915" value="オキナワトゲネズミ"> オキナワトゲネズミ</label><label class="choice-label"><input type="checkbox" name="entry.1211215915" value="ヤンバルクイナ"> ヤンバルクイナ</label><label class="choice-label"><input type="checkbox" name="entry.1211215915" value="全て知らない"> 全て知らない</label>
     </div>
-      <button type="submit">送信</button>
-    </form>
+        <button type="submit" id="submit-btn">送信</button>
+      </form>
+    </div>
   </div>
-  <iframe name="hidden_iframe" id="hidden_iframe" style="display:none;" onload="if(submitted){window.location.href='https://sites.google.com/view/toge-gacha/%E3%83%9B%E3%83%BC%E3%83%A0';}"></iframe>
-  <script>let submitted = false;</script>
+
+  <iframe name="hidden_iframe" id="hidden_iframe" style="display:none;" onload="handleIframeLoad();"></iframe>
+
+  <script>
+    const STORAGE_KEY = "form_submitted_at_1w8h96MFOYMdbHIFv78Hgx3XmG4xj5ftkWlaSFmzbcqo";
+    const COOLDOWN_MS = 60 * 60 * 1000;
+    const REDIRECT_URL = "https://sites.google.com/view/toge-gacha/%E3%83%9B%E3%83%BC%E3%83%A0";
+    let submitted = false;
+
+    function checkCooldown() {
+      const lastTime = localStorage.getItem(STORAGE_KEY);
+      if (lastTime) {
+        const elapsed = Date.now() - parseInt(lastTime, 10);
+        if (elapsed < COOLDOWN_MS) {
+          document.getElementById("form-view").style.display = "none";
+          document.getElementById("blocked-view").style.display = "block";
+          return true;
+        }
+      }
+      return false;
+    }
+
+    checkCooldown();
+
+    function handleFormSubmit() {
+      if (checkCooldown()) {
+        return false;
+      }
+      submitted = true;
+      const btn = document.getElementById("submit-btn");
+      btn.disabled = true;
+      btn.textContent = "送信中...";
+      localStorage.setItem(STORAGE_KEY, Date.now().toString());
+      return true;
+    }
+
+    function handleIframeLoad() {
+      if (submitted) {
+        window.location.href = REDIRECT_URL;
+      }
+    }
+  </script>
 </body>
 </html>
